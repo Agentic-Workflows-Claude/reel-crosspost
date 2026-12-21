@@ -32,7 +32,7 @@ queue.csv row (approved, due)
    └─ post ids written back to queue.csv after every platform
 ```
 
-- **Runs on a schedule** with GitHub Actions every 15 minutes, or by hand.
+- **Runs on a schedule** with GitHub Actions every 30 minutes, or by hand.
 - **Free:** uses each platform's own official API with your own app credentials. No paid scheduler.
 - **Nothing is posted twice.** Each platform's post id is saved the moment it exists, and a row that already has an id for a platform skips it. If a platform takes a video but its answer is lost (a timeout after the upload was sent), the row stops in `check` status instead of retrying, so you can look before anything is sent again.
 - **Nothing goes out unapproved.** Only rows with `status` = `approved` are posted, and runs are dry runs until you turn posting on.
@@ -81,7 +81,7 @@ When the dry run looks right, put your credentials in a `.env`-style environment
 3. Run the **crosspost** workflow by hand once with **live** unticked, and read the log.
 4. To post on schedule, add the repository **variable** `CROSSPOST_LIVE` = `true`.
 
-The run commits post ids back to `queue.csv`. GitHub pauses scheduled workflows in public repositories with no activity for 60 days.
+The run commits post ids back to `queue.csv`. Scheduled runs are skipped until `CROSSPOST_LIVE` is `true`, so they use no Actions minutes before then. Every 30 minutes stays inside the 2,000 free minutes a month that private repositories get; public repositories don't pay for minutes. GitHub pauses scheduled workflows in public repositories with no activity for 60 days.
 
 ## Credentials (all free)
 

@@ -2,7 +2,7 @@
 name: reel-crosspost
 version: 0.1.0
 trigger:
-  schedule: "*/15 * * * *"   # GitHub Actions, see .github/workflows/crosspost.yml
+  schedule: "*/30 * * * *"   # GitHub Actions, see .github/workflows/crosspost.yml
   manual: true
 inputs:
   queue: queue.csv            # one row per video
@@ -19,7 +19,7 @@ cost_per_run: no AI credits; free platform APIs
 
 ## Trigger
 
-Every 15 minutes, or by hand. A run looks for rows that are `approved` (or `partial`) and whose `publish_at` has passed.
+Every 30 minutes, or by hand. A run looks for rows that are `approved` (or `partial`) and whose `publish_at` has passed.
 
 ## Steps
 

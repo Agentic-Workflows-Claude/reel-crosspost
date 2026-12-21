@@ -5,7 +5,10 @@ name: crosspost
 
 on:
   schedule:
-    - cron: "*/15 * * * *" # GitHub may start scheduled runs a few minutes late
+    # Every 30 minutes. GitHub may start scheduled runs a few minutes late.
+    # Private repos get 2,000 free Actions minutes a month; each run bills
+    # about 1 minute, so every 30 minutes stays inside it (about 1,440).
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       live:
@@ -22,6 +25,8 @@ concurrency:
 
 jobs:
   run:
+    # Scheduled runs are skipped (and cost no minutes) until posting is on.
+    if: github.event_name != 'schedule' || vars.CROSSPOST_LIVE == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
