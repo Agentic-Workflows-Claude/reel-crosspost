@@ -1,0 +1,59 @@
+# Runs the queue on a schedule. Posting only happens when the repository
+# variable CROSSPOST_LIVE is set to "true", so forks and fresh copies stay in
+# dry-run mode until their owner turns it on.
+name: crosspost
+
+on:
+  schedule:
+    - cron: "*/15 * * * *" # GitHub may start scheduled runs a few minutes late
+  workflow_dispatch:
+    inputs:
+      live:
+        description: "Really post (otherwise dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # to save post ids back into queue.csv
+
+concurrency:
+  group: crosspost
+  cancel-in-progress: false # never cut a run off mid-upload
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Check the queue
+        run: python -m crosspost validate
+      - name: Post due rows
+        env:
+          GRAPH_API_VERSION: ${{ vars.GRAPH_API_VERSION }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+          LIVE: ${{ (github.event_name == 'workflow_dispatch' && inputs.live) || (github.event_name == 'schedule' && vars.CROSSPOST_LIVE == 'true') }}
+        run: |
+          if [ "$LIVE" = "true" ]; then python -m crosspost run --live; else python -m crosspost run; fi
+      - name: Save post ids
+        if: always()
+        run: |
+          if ! git diff --quiet -- queue.csv; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add queue.csv
+            git commit -m "crosspost: update queue"
+            git pull --rebase
+            git push
+          fi
